@@ -113,6 +113,33 @@ square voices have been removed.
 - **Per-run BPM is normalized:** weapon damage is scaled by `128 / BPM` so a
   faster tempo does not make combat trivially easier.
 
+## Audio engine robustness
+
+The engine keeps up with deep sectors and huge hordes without crackling,
+dropouts, or collapsing:
+
+- **Voice budget:** every live voice is counted. Under load the synths use
+  fewer unison oscillators, then the decorative layers (counter-line, shimmer)
+  drop out. SFX are refused when their budget is full; core music never is.
+- **Per-effect rate limits:** each sound effect has a minimum gap and a cap
+  on how many can ring at once, so a horde clear plays as a dense burst
+  instead of dozens of stacked copies.
+- **Fault isolation:** each music layer and SFX is wrapped so one bad note is
+  logged and skipped instead of wedging the sequencer; non-finite values are
+  dropped before they reach an AudioParam.
+- **Scheduler:** steps already in the past are skipped (bar-level arrangement
+  state still advances) rather than fired all at once; lookahead stretches up
+  to 0.6 s when frames stall and shrinks back afterward.
+- **Watchdog:** a closed or frozen AudioContext is rebuilt automatically.
+- **Mix safety:** SFX run on their own bus below the music, and a soft clipper
+  after the limiter keeps the output under 0 dBFS. Mute fades instead of
+  clicking.
+- **Efficiency:** shared kick saturators, a cached riser buffer, and finished
+  voices disconnect their nodes right away.
+- Per-run delay feedback is now actually applied.
+- `game.audio.stats` in the console shows dropped SFX, skipped steps,
+  recoveries, errors, and peak load.
+
 ## Endless sectors
 
 - Clearing the Rift Warden opens a rift portal. Step into it to descend to the
